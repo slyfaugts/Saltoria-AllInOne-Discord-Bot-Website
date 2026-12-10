@@ -7,7 +7,7 @@ Dashboard hanya bisa dipakai bila bot jalan di VPS (bukan di HP/Termux).
 A. Buat aplikasi OAuth Discord
  1. discord.com/developers/applications -> aplikasi bot kamu -> OAuth2.
  2. Salin Client ID dan Client Secret (Reset Secret).
- 3. Redirects -> Add: https://NAMA-SITUS.vercel.app/api/callback  -> Save.
+ 3. Redirects -> Add: https://sltrbotweb.vercel.app/api/callback  -> Save.
 
 B. VPS: beri HTTPS ke API bot (pilih satu)
  Opsi Caddy (butuh domain/subdomain yang diarahkan ke IP VPS, mis. api.domainmu.com):
@@ -24,7 +24,7 @@ C. Isi .env bot di VPS
    WEB_SESSION_SECRET=<acak panjang: python3 -c "import secrets;print(secrets.token_urlsafe(48))">
    WEB_CLIENT_ID=<client id>
    WEB_CLIENT_SECRET=<client secret>
-   WEB_SITE_URL=https://NAMA-SITUS.vercel.app     (tanpa garis miring di akhir)
+   WEB_SITE_URL=https://sltrbotweb.vercel.app     (tanpa garis miring di akhir)
    Lalu: pip install -r requirements.txt  &&  sudo systemctl restart <nama-service-bot>
 
 D. GitHub + Vercel
