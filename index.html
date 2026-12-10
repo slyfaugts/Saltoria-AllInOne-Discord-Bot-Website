@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Bot</title>
+<style>
+:root{--bg:#0f1226;--card:#1a1e3a;--fg:#e8eaff;--mut:#9aa0cf;--a:#6c7bff;--b:#9b5cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px}
+h1{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;color:transparent}
+.card{background:var(--card);border-radius:12px;padding:16px;margin:14px 0}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #333a6b;background:#12152e;color:var(--fg);font:inherit}
+textarea{min-height:90px}button{padding:10px 16px;border:0;border-radius:8px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;font:inherit;cursor:pointer;margin-top:12px}
+.row{display:flex;gap:10px;align-items:center}.row input[type=checkbox]{width:auto}
+#msg{margin-top:10px;color:var(--mut)}
+</style></head><body><main>
+<h1>Dashboard Bot</h1>
+<div id="app" class="card">Memuat…</div>
+<div id="msg"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s), app=$('#app'), msg=t=>$('#msg').textContent=t||'';
+const H={'X-Requested-With':'aio','Content-Type':'application/json'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,o){const r=await fetch('/api'+p,{credentials:'same-origin',headers:H,...o});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||r.status),{j});return j}
+async function init(){
+  try{const me=await api('/me');
+    if(!me.user){app.innerHTML='<p>Masuk dengan Discord untuk mengatur bot.</p><a href="/api/login"><button>Login Discord</button></a>';return}
+    if(!me.guilds.length){app.innerHTML=`<p>Halo ${esc(me.user.name)}. Tidak ada server dengan bot ini yang kamu kelola (butuh izin Manage Server).</p>`;return}
+    app.innerHTML=`<p>Halo ${esc(me.user.name)}</p><label>Server</label><select id="g">${me.guilds.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><div id="form"></div><button id="out">Logout</button>`;
+    $('#g').onchange=()=>load($('#g').value);$('#out').onclick=async()=>{await api('/logout',{method:'POST'});location.reload()};
+    load($('#g').value);
+  }catch(e){app.textContent='Tidak bisa terhubung ke API bot ('+e.message+').'}}
+function block(k,c,d){const ch=d.channels.map(x=>`<option value="${x.id}" ${x.id==c.channel?'selected':''}>#${esc(x.name)}</option>`).join('');
+  const th=d.themes.map(x=>`<option ${x==c.theme?'selected':''}>${x}</option>`).join('');
+  return `<h3>${k=='welcome'?'Welcome':'Goodbye'}</h3><div class="row"><input type="checkbox" id="${k}-en" ${c.enabled?'checked':''}><span>Aktif</span></div>
+  <label>Channel</label><select id="${k}-ch"><option value="">(tidak diubah)</option>${ch}</select>
+  <label>Tema</label><select id="${k}-th"><option value="">(tidak diubah)</option>${th}</select>
+  <label>Judul</label><input id="${k}-ti" value="${esc(c.title)}">
+  <label>Pesan ({user} {server} {count} {inviter})</label><textarea id="${k}-ms">${esc(c.message)}</textarea>`}
+async function load(id){msg('');const d=await api('/guild/'+id);
+  $('#form').innerHTML=`<label>Bahasa</label><select id="lang"><option ${d.language=='en'?'selected':''}>en</option><option ${d.language=='id'?'selected':''}>id</option></select>
+  <label>Zona waktu</label><input id="tz" value="${esc(d.timezone)}">${block('welcome',d.welcome,d)}${block('goodbye',d.goodbye,d)}
+  <h3>Format statistik channel</h3>${['members','humans','bots','boosts'].map(k=>`<label>${k}</label><input id="st-${k}" value="${esc(d.stats_formats[k]||'')}" placeholder="contoh: 👥 Member: {n}">`).join('')}
+  <button id="save">Simpan</button>`;
+  $('#save').onclick=()=>save(id)}
+async function save(id){
+  const part=k=>{const o={enabled:$('#'+k+'-en').checked,title:$('#'+k+'-ti').value,message:$('#'+k+'-ms').value};
+    if($('#'+k+'-ch').value)o.channel=Number($('#'+k+'-ch').value);if($('#'+k+'-th').value)o.theme=$('#'+k+'-th').value;return o};
+  const sf={};['members','humans','bots','boosts'].forEach(k=>{const v=$('#st-'+k).value.trim();if(v)sf[k]=v});
+  try{await api('/guild/'+id,{method:'POST',body:JSON.stringify({language:$('#lang').value,timezone:$('#tz').value.trim(),welcome:part('welcome'),goodbye:part('goodbye'),stats_formats:sf})});msg('Tersimpan ✔')}
+  catch(e){msg('Gagal: '+(e.j&&e.j.fields?e.j.fields.join(', '):e.message))}}
+init();
+</script></body></html>
