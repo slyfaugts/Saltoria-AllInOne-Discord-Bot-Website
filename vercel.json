@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://API.DOMAINKAMU.COM/api/:path*" }
+    { "source": "/api/:path*", "destination": "https://sltrbotweb.vercel.app/api/:path*" }
   ]
 }
